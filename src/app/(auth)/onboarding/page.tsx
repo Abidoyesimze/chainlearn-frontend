@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/auth-store";
 import { validateDisplayName } from "@/lib/utils/validation";
 import { updateProfile } from "@/lib/api/auth";
@@ -23,6 +23,14 @@ const paces = [
   { value: "slow", label: "Casual", description: "A few hours per week" },
   { value: "moderate", label: "Steady", description: "30 min per day" },
   { value: "fast", label: "Intensive", description: "1+ hour per day" },
+];
+
+/** Title/description for each step, used to announce step changes. */
+const stepAnnouncements = [
+  { title: "What should we call you?", description: "This will be displayed on your profile." },
+  { title: "Learning Goals", description: "Select what you want to achieve (pick up to 3)." },
+  { title: "Your Preferences", description: "Choose a learning pace and language." },
+  { title: "Review Your Profile", description: "Make sure everything looks right before you continue." },
 ];
 
 const languages = [
@@ -47,6 +55,21 @@ export default function OnboardingPage() {
   const [pace, setPace] = useState<"slow" | "moderate" | "fast">("moderate");
   const [language, setLanguage] = useState("en");
   const [saving, setSaving] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const isFirstRender = useRef(true);
+
+  // Announce step transitions to screen readers via the polite live region.
+  // Skipped on mount so the page doesn't announce itself on first load.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const { title, description } = stepAnnouncements[step];
+    setAnnouncement(
+      `Step ${step + 1} of ${stepAnnouncements.length}: ${title}. ${description}`
+    );
+  }, [step]);
 
   const toggleGoal = (goal: string) => {
     setSelectedGoals((prev) =>
@@ -124,11 +147,10 @@ export default function OnboardingPage() {
         className="text-center text-lg"
       />
       <Button
-        onClick={() => setStep(1)}
+        onClick={handleNext}
         disabled={validateDisplayName(displayName) !== null}
         className="w-full"
       >
-      <Button onClick={handleNext} className="w-full">
         Continue <ArrowRight className="h-4 w-4 ml-1" />
       </Button>
     </div>,
@@ -295,6 +317,15 @@ export default function OnboardingPage() {
             Skip
           </Button>
         </CardHeader>
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="sr-only"
+          data-testid="onboarding-step-announcer"
+        >
+          {announcement}
+        </div>
         <CardContent>{steps[step]}</CardContent>
       </Card>
     </div>
