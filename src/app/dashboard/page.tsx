@@ -139,7 +139,7 @@ export default function DashboardPage() {
           <TabsTrigger value="rewards">Rewards</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
+        <TabsContent value="overview" className="space-y-8">
           {/* Stats */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatsCard
@@ -194,7 +194,7 @@ export default function DashboardPage() {
           </SectionErrorBoundary>
         </TabsContent>
 
-        <TabsContent value="courses" className="focus-visible:outline-none focus-visible:ring-0">
+        <TabsContent value="courses">
           <SectionErrorBoundary label="Courses">
             <section className="mb-8">
               <div className="flex items-center justify-between mb-4">
@@ -241,7 +241,7 @@ export default function DashboardPage() {
           </SectionErrorBoundary>
         </TabsContent>
 
-        <TabsContent value="credentials" className="focus-visible:outline-none focus-visible:ring-0">
+        <TabsContent value="credentials">
           <SectionErrorBoundary label="Credentials">
             <section>
               <h2 className="text-lg font-semibold text-gray-900 mb-4">
@@ -272,7 +272,7 @@ export default function DashboardPage() {
           </SectionErrorBoundary>
         </TabsContent>
 
-        <TabsContent value="rewards" className="focus-visible:outline-none focus-visible:ring-0">
+        <TabsContent value="rewards">
           <SectionErrorBoundary label="Rewards">
             {rewardsLoading ? (
               <RewardsSkeleton />
