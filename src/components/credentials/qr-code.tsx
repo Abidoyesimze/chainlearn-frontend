@@ -1,88 +1,94 @@
 "use client";
 
 import { useMemo } from "react";
+import QRCodeGenerator from "qrcode";
+
+/** Light modules required around the symbol so scanners can find it. */
+const QUIET_ZONE = 4;
+
+type ErrorCorrectionLevel = "L" | "M" | "Q" | "H";
 
 /**
- * Minimal QR code renderer using SVG.
- * Generates a visual QR-style pattern from a URL string.
- * For production, replace with a proper QR library like `qrcode`.
+ * Encodes `value` into a standards-compliant QR code matrix.
+ * Returns the module grid (true = dark) or null when the value can't be encoded
+ * (e.g. too long for the largest QR version).
+ */
+export function encodeQrMatrix(
+  value: string,
+  errorCorrectionLevel: ErrorCorrectionLevel = "M"
+): boolean[][] | null {
+  if (!value) return null;
+  try {
+    const { modules } = QRCodeGenerator.create(value, { errorCorrectionLevel });
+    const grid: boolean[][] = [];
+    for (let row = 0; row < modules.size; row++) {
+      const cells: boolean[] = [];
+      for (let col = 0; col < modules.size; col++) {
+        cells.push(Boolean(modules.get(row, col)));
+      }
+      grid.push(cells);
+    }
+    return grid;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Scannable QR code rendered as an inline SVG.
+ * Uses the `qrcode` library to encode `value` (typically a credential
+ * verification URL) and draws every dark module as part of a single path.
  */
 export function QrCode({
   value,
   size = 160,
   className,
+  errorCorrectionLevel = "M",
 }: {
   value: string;
   size?: number;
   className?: string;
+  errorCorrectionLevel?: ErrorCorrectionLevel;
 }) {
-  const cells = useMemo(() => {
-    // Simple hash-based grid generation for visual representation
-    const grid: boolean[][] = [];
-    const moduleCount = 21; // QR Version 1
-    for (let row = 0; row < moduleCount; row++) {
-      grid[row] = [];
-      for (let col = 0; col < moduleCount; col++) {
-        // Finder patterns (top-left, top-right, bottom-left)
-        if (
-          (row < 7 && col < 7) ||
-          (row < 7 && col >= moduleCount - 7) ||
-          (row >= moduleCount - 7 && col < 7)
-        ) {
-          const isOuter =
-            row === 0 ||
-            col === 0 ||
-            row === 6 ||
-            col === 6 ||
-            row === moduleCount - 7 ||
-            col === moduleCount - 7 ||
-            row === moduleCount - 1 ||
-            col === moduleCount - 1;
-          const isInner =
-            (row >= 2 && row <= 4 && col >= 2 && col <= 4) ||
-            (row >= 2 && row <= 4 && col >= moduleCount - 5 && col <= moduleCount - 3) ||
-            (row >= moduleCount - 5 && row <= moduleCount - 3 && col >= 2 && col <= 4);
-          grid[row][col] = isOuter || isInner;
-        } else {
-          // Data area: deterministic pattern from value hash
-          let hash = 0;
-          for (let i = 0; i < value.length; i++) {
-            hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
-          }
-          hash = ((hash << (row + col)) - hash + row * 31 + col * 17) | 0;
-          grid[row][col] = Math.abs(hash) % 3 !== 0;
-        }
-      }
-    }
-    return grid;
-  }, [value]);
+  const matrix = useMemo(
+    () => encodeQrMatrix(value, errorCorrectionLevel),
+    [value, errorCorrectionLevel]
+  );
 
-  const cellSize = size / 21;
+  if (!matrix) {
+    return (
+      <div
+        role="img"
+        aria-label="QR code unavailable"
+        className={className}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
+  // Work in module units and let the viewBox scale it to `size`, which keeps
+  // every module aligned on whole units and avoids sub-pixel gaps.
+  const dimension = matrix.length + QUIET_ZONE * 2;
+  let path = "";
+  matrix.forEach((row, r) => {
+    row.forEach((dark, c) => {
+      if (dark) path += `M${c + QUIET_ZONE} ${r + QUIET_ZONE}h1v1h-1z`;
+    });
+  });
 
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${dimension} ${dimension}`}
       width={size}
       height={size}
       className={className}
       role="img"
       aria-label={`QR code for ${value}`}
+      shapeRendering="crispEdges"
+      data-qr-modules={matrix.length}
     >
-      <rect width={size} height={size} fill="white" />
-      {cells.map((row, r) =>
-        row.map((filled, c) =>
-          filled ? (
-            <rect
-              key={`${r}-${c}`}
-              x={c * cellSize}
-              y={r * cellSize}
-              width={cellSize}
-              height={cellSize}
-              fill="black"
-            />
-          ) : null
-        )
-      )}
+      <rect width={dimension} height={dimension} fill="#ffffff" />
+      <path d={path} fill="#000000" />
     </svg>
   );
 }
