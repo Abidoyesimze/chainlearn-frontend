@@ -24,13 +24,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <div className="flex flex-1">
         {hasHydrated && isAuthenticated && <Sidebar />}
-        <main className="flex-1">
+        {/* The <main> landmark lives in the root layout (#main-content), which
+            wraps this provider, so this must not be another <main>. */}
+        <div className="flex-1">
           {/* key={pathname} remounts the div on route change so the fadeIn
               animation replays instead of only running on initial load. */}
           <div id="auth-content" key={pathname}>
             {children}
           </div>
-        </main>
+        </div>
       </div>
       {hasHydrated && isAuthenticated && <MobileNav />}
     </div>

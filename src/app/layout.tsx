@@ -85,9 +85,13 @@ export default function RootLayout({
                   <div className="flex min-h-screen flex-col">
                     <Header />
                     <AuthProvider>
-                      <div id="main-content" className="flex-1">
+                      <main
+                        id="main-content"
+                        tabIndex={-1}
+                        className="flex-1 focus:outline-none"
+                      >
                         <PageTransition>{children}</PageTransition>
-                      </div>
+                      </main>
                     </AuthProvider>
                     <Footer />
                   </div>
